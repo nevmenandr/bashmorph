@@ -19,7 +19,7 @@
 # превосходная степень superlative SUPL, уменьшительная степень
 # златоус, поезтар
 
-
+import string
 import sys
 import re
 
@@ -27,6 +27,8 @@ import bashdict
 import affix
 
 __version__ = "0.7.5"
+
+PUNCT = string.punctuation
 
 special_list = {'уға': {1: {'lemma': 'ул', 'affix': ['ға'], 'pos': 'SPRO', 'trans': 'он', 'gloss': ['DAT'], 'proirity': 1}},
     'инең': {1: {'lemma': 'и', 'affix': ['не', 'ң'], 'pos': 'V', 'trans': 'случаться', 'gloss': ['PST.DEF', '2SG'], 'proirity': 1}},
@@ -435,9 +437,9 @@ def string_from_analysis(analysis, mode):
                 ana['lemma'] = ana['lemma'] + '?'
                 ana['trans'] = '?'
         if mode == 'default':
-            string = ana['lemma']
+            string_lemma = ana['lemma']
         elif mode == 'xml':
-            string = '<ana lex="' + ana['lemma'] + '" '
+            string_lemma = '<ana lex="' + ana['lemma'] + '" '
 
         if 'affix' not in ana:
             ana['affix'] = []
@@ -445,36 +447,36 @@ def string_from_analysis(analysis, mode):
 
         if len(ana['affix']) > 0:
             if mode == 'default':
-                string += '+' + '+'.join(ana['affix'])
+                string_lemma += '+' + '+'.join(ana['affix'])
                 string_gloss = '=' + ','.join(ana['gloss'])
             elif mode == 'xml':
-                string += 'morph="' + ','.join(ana['affix']) + '" '
+                string_lemma += 'morph="' + ','.join(ana['affix']) + '" '
                 string_gloss = ','.join(ana['gloss'])
                 string_gloss = string_gloss.lower()
         else:
             string_gloss = ''
         if 'trans' in ana:
             if mode == 'default':
-                string += '="' + ana['trans'] + '"='
+                string_lemma += '="' + ana['trans'] + '"='
             elif mode == 'xml':
                 ana['trans'] = ana['trans'].replace('║', ',')
                 trans_string = 'trans="' + ana['trans'] + '"'
         else:
             if mode == 'default':
-                string += '='
+                string_lemma += '='
             elif mode == 'xml':
                 trans_string = 'trans=""'
         if mode == 'default':
-            string += ana['pos'] + string_gloss
+            string_lemma += ana['pos'] + string_gloss
         elif mode == 'xml':
-            string += 'gr="' + ana['pos']
+            string_lemma += 'gr="' + ana['pos']
             if len(string_gloss) > 0:
-                string += ',' + string_gloss + '" '
+                string_lemma += ',' + string_gloss + '" '
             else:
-                string += '" '
+                string_lemma += '" '
         if mode == 'xml':
-            string += trans_string + '></ana>'
-        analysis_list.append(string)
+            string_lemma += trans_string + '></ana>'
+        analysis_list.append(string_lemma)
     analysis_list = list(set(analysis_list))
     if mode == 'default':
         string_ana = '|'.join(analysis_list)
@@ -536,6 +538,7 @@ def main(argv):
 
     for word in argv[1:]:
         #word = word.decode(sys.stdin.encoding)
+        word = word.strip(PUNCT)
         analysis = parsing(word)
         sys.stdout.write(word + '{' + analysis + '}\n')
     return 0
