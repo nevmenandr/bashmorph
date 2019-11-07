@@ -13,6 +13,14 @@ FRONT = 'әөүэеи'
 BACK = 'аоуы'
 PUNCT = string.punctuation
 
+def sonor(base):
+    if base[-1] == 'ҡ' and base[-2] in VOWELS:
+        return '{}ғ'.format(base[:-1])
+    elif base[-1] == 'п' and base[-2] in VOWELS:
+        return '{}б'.format(base[:-1])
+    else:
+        return base
+
 def supin(base):
     if base[-1] in VOWELS: #and base[-1] != 'у' and base[-1] != 'ү':
         if base[-1] in FRONT:
@@ -20,14 +28,14 @@ def supin(base):
         else:
             return '{}у'.format(base)
     else:
-        if re.search('[{}]'.format(BACK.replace('о', '')), base):
-            return '{}ыу'.format(base)
+        if re.search('[{}]'.format(BACK.replace('о', '')), sonor(base)):
+            return '{}ыу'.format(sonor(base))
         elif 'о' in base:
-            return '{}оу'.format(base)
+            return '{}оу'.format(sonor(base))
         elif 'ө' in base:
-            return '{}өү'.format(base)
-        elif re.search('[{}]'.format(FRONT), base):
-            return '{}еү'.format(base)
+            return '{}өү'.format(sonor(base))
+        elif re.search('[{}]'.format(FRONT), sonor(base)):
+            return '{}еү'.format(sonor(base))
         else:
             return base
              
