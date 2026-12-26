@@ -22,8 +22,7 @@ keywords:
   - morphology
   - morphological analyzer
   - corpus linguistics
-# После публикации релиза на Zenodo впишите сюда его DOI, например:
-# doi: 10.5281/zenodo.0000000
+doi: 10.5281/zenodo.25644583
 preferred-citation:
   type: conference-paper
   title: "Проблемы автоматической морфологии агглютинативных языков и парсер башкирского языка"
