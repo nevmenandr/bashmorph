@@ -1,0 +1,43 @@
+cff-version: 1.2.0
+message: >-
+  Если вы используете bashmorph в академической работе, пожалуйста, ссылайтесь
+  на публикацию, указанную ниже.
+title: "bashmorph: морфологический анализатор башкирского языка"
+abstract: >-
+  Автоматический морфологический анализатор башкирского языка: словари и
+  цепочки аффиксов, без внешних зависимостей. Пакет включает командную строку,
+  разметку русско-башкирского параллельного корпуса и вывод в XML, TSV,
+  CoNLL-U и JSON.
+type: software
+authors:
+  - family-names: Orekhov
+    given-names: Boris
+    alias: "Борис Орехов"
+    email: nevmenandr@gmail.com
+version: 1.0.0
+license: MIT
+repository-code: "https://github.com/nevmenandr/bashmorph"
+keywords:
+  - bashkir
+  - morphology
+  - morphological analyzer
+  - corpus linguistics
+# После публикации релиза на Zenodo впишите сюда его DOI, например:
+# doi: 10.5281/zenodo.0000000
+preferred-citation:
+  type: conference-paper
+  title: "Проблемы автоматической морфологии агглютинативных языков и парсер башкирского языка"
+  authors:
+    - family-names: Orekhov
+      given-names: Boris
+    - family-names: Slobodyan
+      given-names: Elena
+  year: 2010
+  page-first: 167
+  page-last: 171
+  collection-title: >-
+    Информационные технологии и письменное наследие: материалы международной
+    научной конференции (Уфа, 28–31 октября 2010 г.)
+  publisher:
+    name: Вагант
+    city: "Уфа; Ижевск"

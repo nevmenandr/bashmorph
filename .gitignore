@@ -1,2 +1,35 @@
-__pycache__*
-*.pyc
+# Python
+__pycache__/
+*.py[cod]
+*.so
+
+# Сборка и упаковка
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Тесты и линтеры
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+
+# Окружения
+.venv/
+venv/
+env/
+
+# Результаты разметки корпуса
+*_tagged/
+*.tagged
+unknown_words.txt
+
+# Редакторы
+.idea/
+.vscode/
+*.swp
+.DS_Store

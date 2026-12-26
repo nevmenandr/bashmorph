@@ -1,0 +1,91 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bashmorph"
+version = "1.0.0"
+description = "Morphological analyzer for the Bashkir language: dictionaries plus affix-chain analysis"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Boris Orekhov", email = "nevmenandr@gmail.com" }]
+maintainers = [{ name = "Boris Orekhov", email = "nevmenandr@gmail.com" }]
+keywords = ["bashkir", "morphology", "morphological analyzer", "nlp", "corpus", "linguistics"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Natural Language :: Bashkir",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Text Processing :: Linguistic",
+    "Typing :: Typed",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0", "pytest-cov>=4.0", "ruff>=0.5", "mypy>=1.8"]
+
+[project.urls]
+Homepage = "https://github.com/nevmenandr/bashmorph"
+Source = "https://github.com/nevmenandr/bashmorph"
+Issues = "https://github.com/nevmenandr/bashmorph/issues"
+Changelog = "https://github.com/nevmenandr/bashmorph/blob/master/CHANGELOG.md"
+
+[project.scripts]
+bashmorph = "bashmorph.cli:main"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+bashmorph = ["py.typed"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "C4", "SIM", "RUF"]
+ignore = [
+    "E501",  # длинные строки в русскоязычных докстрингах
+    "RUF001", "RUF002", "RUF003",  # «неоднозначные» кириллические символы — это башкирский текст
+]
+
+[tool.ruff.lint.per-file-ignores]
+# bashdict.py — сгенерированные словари: длинные строки, дубли ключей
+# (омонимы и варианты перевода одного слова) — это данные, а не код
+"bashdict.py" = ["E501", "F401", "F601", "RUF"]
+"src/bashmorph/bashdict.py" = ["E501", "F401", "F601", "RUF"]
+"tests/*" = ["E501"]
+
+[tool.mypy]
+python_version = "3.10"
+files = ["src"]
+warn_unused_ignores = true
+no_implicit_optional = true
+check_untyped_defs = true
+warn_redundant_casts = true
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.coverage.run]
+source = ["bashmorph"]
+branch = true
+
+[tool.coverage.report]
+exclude_lines = ["pragma: no cover", "if TYPE_CHECKING:"]

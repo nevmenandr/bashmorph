@@ -1,0 +1,16 @@
+# Вспомогательные скрипты
+
+Скрипты не входят в устанавливаемый пакет: это инструменты для работы над
+словарём и корпусом.
+
+| Скрипт | Назначение |
+|---|---|
+| `validate_markup.py` | проверить разметку корпуса: вне `<az lang="bak">` ничего не изменилось, все файлы — корректный XML |
+| `unknown_report.py` | разложить неразобранные словоформы (`unknown_words.txt`) по классам |
+| `lemma_candidates.py` | предложить леммы для словоформ (супин для глаголов) при пополнении словаря |
+
+```bash
+python3 tools/validate_markup.py ~/corpus/bash-para ~/corpus/bash-para_tagged
+python3 tools/unknown_report.py ~/corpus/bash-para_tagged/unknown_words.txt
+python3 tools/lemma_candidates.py башҡорттарға өфөлә
+```
