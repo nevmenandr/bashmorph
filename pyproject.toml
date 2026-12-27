@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bashmorph"
-version = "1.0.0"
+version = "1.0.1"
 description = "Morphological analyzer for the Bashkir language: dictionaries plus affix-chain analysis"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -53,6 +53,9 @@ bashmorph = ["py.typed"]
 line-length = 100
 target-version = "py310"
 src = ["src", "tests"]
+# legacy/ — архив версий на Perl и Python 2: не собирается, не проверяется
+# и не должен ронять линтер (Python 2 синтаксис ruff разобрать не может)
+extend-exclude = ["legacy"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "N", "UP", "B", "C4", "SIM", "RUF"]
@@ -81,6 +84,8 @@ ignore_missing_imports = true
 pythonpath = ["src"]
 testpaths = ["tests"]
 addopts = "-q"
+# архив старых версий не собираем и не ищем в нём тесты
+norecursedirs = ["legacy", "docs", "tools", ".git", "build", "dist"]
 
 [tool.coverage.run]
 source = ["bashmorph"]

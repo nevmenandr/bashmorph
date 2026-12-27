@@ -14,29 +14,28 @@ authors:
     given-names: Boris
     alias: "Борис Орехов"
     email: nevmenandr@gmail.com
-version: 1.0.0
+    orcid: "https://orcid.org/0000-0002-9099-0436"
+version: 1.0.1
 license: MIT
 repository-code: "https://github.com/nevmenandr/bashmorph"
+doi: 10.5281/zenodo.25644583
 keywords:
   - bashkir
   - morphology
   - morphological analyzer
   - corpus linguistics
-doi: 10.5281/zenodo.25644583
 preferred-citation:
   type: conference-paper
-  title: "Проблемы автоматической морфологии агглютинативных языков и парсер башкирского языка"
+  title: "Проблемы морфологической разметки башкирских текстов"
   authors:
     - family-names: Orekhov
       given-names: Boris
-    - family-names: Slobodyan
-      given-names: Elena
-  year: 2010
-  page-first: 167
-  page-last: 171
+      orcid: "https://orcid.org/0000-0002-9099-0436"
+  year: 2014
+  page-first: 135
+  page-last: 140
   collection-title: >-
-    Информационные технологии и письменное наследие: материалы международной
-    научной конференции (Уфа, 28–31 октября 2010 г.)
+    Труды Казанской школы по компьютерной и когнитивной лингвистике TEL-2014
   publisher:
-    name: Вагант
-    city: "Уфа; Ижевск"
+    name: Изд-во «Фэн» Академии наук РТ
+    city: Казань

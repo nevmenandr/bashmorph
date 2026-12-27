@@ -31,7 +31,7 @@ from .analyzer import Analysis, analyze, kernel_morph
 from .format import STYLES, analysis_to_dict, format_analysis, format_word
 from .glosses import CORPUS_GLOSSES, GLOSSES, PARTS_OF_SPEECH
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 __all__ = [
     "CORPUS_GLOSSES",
     "GLOSSES",
