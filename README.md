@@ -18,7 +18,7 @@ analysis, no external dependencies.
 ```console
 $ bashmorph Өфөлә башҡорттарҙа
 Өфөлә{өфө+лә="Уфа"=S=LOC}
-башҡорттарҙа{башҡорт+лар+ҙа="башкир"=S=PL=LOC}
+башҡорттарҙа{башҡорт+тар+ҙа="башкир"=S=PL,LOC}
 ```
 
 <sub>English summary: `bashmorph` is a rule- and dictionary-based morphological analyzer for
@@ -29,7 +29,9 @@ confidence priority. The package ships a CLI (`bashmorph analyze`, `bashmorph ma
 Russian–Bashkir parallel corpus
 ([RNC](https://ruscorpora.ru/search?search=CgkyBwgFEgNiYWs%253D)) as well as plain text,
 in XML, TSV, CoNLL-U or JSON. Author: Boris Orekhov. If you use it in academic work, please
-cite the paper listed under «Цитирование». Ниже — документация на русском.</sub>
+cite the paper listed under «Цитирование». Онлайн-демо (порт 1.0.0 на Python 2, не
+обновляется): <https://nevmenandr.net/cgi-bin/bashmorphweb.py>. Ниже — документация на
+русском.</sub>
 
 ---
 
@@ -60,8 +62,39 @@ sent_id	token_id	token	lemma	pos	glosses	priority	translation
 1	1	Өфөлә	өфө	S	LOC	1	Уфа
 1	2	ҡала	ҡала	S	NOM,SG	1	город
 
-$ bashmorph glosses        # справочник частей речи и глосс
-$ bashmorph info           # версия, словари, стили и форматы
+$ bashmorph glosses | head -16
+Части речи:
+  S     существительное (substantive)
+  V     глагол (verb)
+  ADJ   адъектив (adjective); класс объединяет прилагательные и наречия
+  NUM   числительное (numeral)
+  SPRO  местоимение (pronoun)
+  PART  частица (particle)
+  POST  послелог (postposition)
+  CONJ  союз (conjunction)
+  INTJ  междометие (interjection)
+  BOR   заимствованная или неразобранная словоформа
+  ABBR  аббревиатура
+
+Глоссы (каноническая — корпус — значение):
+  NOM            nom            основной падеж (nominative case)
+  SG             sg             единственное число (singular)
+
+$ bashmorph info
+bashmorph 1.0.2
+словари:
+  S        12409
+  V         2540
+  ADJ       2980
+  NUM         27
+  SPRO        43
+  POST        50
+  PART        95
+  INTJ        99
+  CONJ        33
+
+стили разбора (analyze --style): short, xml, corpus, json
+форматы разметки (mark-text --format): xml, tsv, conllu, json
 ```
 
 Знак `?` в выводе — признак «догадки»: основа не нашлась в словаре и
@@ -84,7 +117,27 @@ format_word("Өфөлә", style="corpus")
 Основные точки входа: `analyze()` (слово как в тексте), `kernel_morph()`
 (уже нормализованная словоформа), `format_word()` / `format_analysis()`
 (стили `short`, `xml`, `corpus`, `json`), `bashmorph.writers.render_text()`
-(разметка текста в формате `xml`, `tsv`, `conllu`, `json`).
+(разметка текста в формате `xml`, `tsv`, `conllu`, `json`):
+
+```python
+from bashmorph.corpus import WordAnalyzer
+from bashmorph.writers import render_text
+
+print(render_text("Өфөлә ҡала", WordAnalyzer(), "tsv"))
+# sent_id	token_id	token	lemma	pos	glosses	priority	translation
+# 1	1	Өфөлә	өфө	S	LOC	1	Уфа
+# 1	2	ҡала	ҡала	S	NOM,SG	1	город
+```
+
+## Демо в браузере
+
+Попробовать анализатор без установки можно здесь:
+<https://nevmenandr.net/cgi-bin/bashmorphweb.py>.
+
+Это **порт `bashmorph` 1.0.0 обратно на Python 2**: на хостинге нет
+возможности развернуть в CGI-окружении полноценную актуальную версию на
+Python 3. Демо обновляться не будет — актуальный код в этом репозитории,
+актуальная версия — в `pip install bashmorph`.
 
 ## Форматы
 
@@ -216,7 +269,13 @@ mypy                   # типы
 
 ## Автор
 
-Борис Орехов (Boris Orekhov) — автор и сопровождающий.
+[Борис Орехов](https://nevmenandr.github.io/) ([Boris Orekhov](https://nevmenandr.github.io/homepage/)) — автор и сопровождающий.
+
+[![Bluesky](https://img.shields.io/badge/Bluesky-0285FF?style=for-the-badge&logo=Bluesky&logoColor=white)](https://bsky.app/profile/nevmenandr.bsky.social) [![Mastodon](https://img.shields.io/badge/-MASTODON-%232B90D9?style=for-the-badge&logo=mastodon&logoColor=white)](https://mastodon.social/@nevmenandr) [![Telegram](https://img.shields.io/badge/Telegram-2CA5E0?style=for-the-badge&logo=Telegram&logoColor=white)](https://t.me/schonenrede) [![X](https://img.shields.io/badge/X-%23000000.svg?style=for-the-badge&logo=X&logoColor=white)](https://x.com/nevmenandr) [![YouTube](https://img.shields.io/badge/YouTube-%23FF0000.svg?style=for-the-badge&logo=YouTube&logoColor=white)](https://www.youtube.com/@schonenrede/)
+
+[![academia Logo](https://img.shields.io/badge/academia-41454A?style=flat-square&logo=academia&logoColor=white)](https://hse-ru.academia.edu/BorisOrekhov) [![arxiv Logo](https://img.shields.io/badge/-arxiv-B31B1B?style=flat-square&logo=arxiv&logoColor=white)](https://arxiv.org/search/cs?searchtype=author&query=Orekhov,+B) [![dev.to Logo](https://img.shields.io/badge/dev.to-000000?style=flat-square&logo=dev.to&logoColor=white)](https://dev.to/nevmenandr) [![elsevier Logo](https://img.shields.io/badge/elsevier-FF6C00?style=flat-square&logo=elsevier&logoColor=white)](https://www.scopus.com/authid/detail.uri?authorId=57190401804) [![habr Logo](https://img.shields.io/badge/habr-65A3BE?style=flat-square&logo=habr&logoColor=white)](https://habr.com/ru/users/nevmenandr/) [![huggingface Logo](https://img.shields.io/badge/huggingface-FFD21E?style=flat-square&logo=huggingface&logoColor=white)](https://huggingface.co/nevmenandr) [![orcid Logo](https://img.shields.io/badge/orcid-A6CE39?style=flat-square&logo=orcid&logoColor=white)](https://orcid.org/0000-0002-9099-0436) [![osf Logo](https://img.shields.io/badge/osf-2CB9F1?style=flat-square&logo=osf&logoColor=white)](https://osf.io/phy74/)
+
+[![pypi Logo](https://img.shields.io/badge/pypi-3775A9?style=flat-square&logo=pypi&logoColor=white)](https://pypi.org/user/nevmenandr/) [![researchgate Logo](https://img.shields.io/badge/researchgate-00CCBB?style=flat-square&logo=researchgate&logoColor=white)](https://researchgate.net/profile/Boris-Orekhov) [![semanticscholar Logo](https://img.shields.io/badge/semanticscholar-1857B6?style=flat-square&logo=semanticscholar&logoColor=white)](https://www.semanticscholar.org/author/Boris-V.-Orekhov/2080424505) [![wikipedia Logo](https://img.shields.io/badge/wikipedia-000000?style=flat-square&logo=wikipedia&logoColor=white)](https://ru.wikipedia.org/wiki/%D0%A3%D1%87%D0%B0%D1%81%D1%82%D0%BD%D0%B8%D0%BA:Nevmenandr)
 
 ## Благодарности
 

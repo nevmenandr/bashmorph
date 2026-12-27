@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bashmorph"
-version = "1.0.1"
+version = "1.0.2"
 description = "Morphological analyzer for the Bashkir language: dictionaries plus affix-chain analysis"
 readme = "README.md"
 requires-python = ">=3.10"

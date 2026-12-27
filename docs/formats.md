@@ -4,8 +4,6 @@
 угодно: одно слово, файл, поток `stdin` или строка в Python. На выходе — один
 из четырёх форматов: `xml`, `tsv`, `conllu`, `json`.
 
-Документ устроен просто: **что подаём → чем вызываем → что получаем**.
-
 ```bash
 pip install bashmorph
 ```
@@ -14,27 +12,122 @@ Python ≥ 3.10, внешних зависимостей нет.
 
 ## Быстрый старт
 
+Пять подкоманд; для каждой — пример вызова и то, что она печатает.
+
+### `analyze` — разбор слов
+
+Аргументы — одно или несколько слов; каждое печатается на своей строке,
+разборы разделены `|`:
+
 ```console
-$ bashmorph analyze Өфөлә
+$ bashmorph analyze Өфөлә башҡорттарҙа уҡ
 Өфөлә{өфө+лә="Уфа"=S=LOC}
+башҡорттарҙа{башҡорт+тар+ҙа="башкир"=S=PL,LOC}
+уҡ{уҡ=PART|уҡ+Ø="стрела"=S=NOM,SG|уҡ+Ø="учить"=V=IMP}
 ```
 
-Пять подкоманд командной строки:
+Вид разбора выбирает `--style` (`short` по умолчанию, ещё `xml`, `corpus`,
+`json`) — см. «Стили разбора слова».
 
-| Команда | Что делает |
-|---|---|
-| `bashmorph analyze СЛОВО…` | разобрать отдельные слова |
-| `bashmorph mark-text [ФАЙЛ…]` | разметить обычный текст (файл или `stdin`) |
-| `bashmorph mark-corpus ПУТЬ…` | разметить XML корпуса «на месте» (раздел «Частный случай» ниже) |
-| `bashmorph glosses` | справочник частей речи и глосс |
-| `bashmorph info` | версия, размеры словарей, список стилей и форматов |
+### `mark-text` — разметка текста
 
-Совместимость с версией 0.7: `bashmorph Өфөлә` (слово без подкоманды) — это
-`bashmorph analyze Өфөлә`.
+Текст берётся из файлов или из `stdin`, формат задаёт `--format` (`xml`
+по умолчанию, ещё `tsv`, `conllu`, `json`). Одна строка текста в формате `tsv`:
+
+```console
+$ echo "Беҙ ҡауышҡан көндө һуғыш сыҡты," | bashmorph mark-text --format tsv
+sent_id	token_id	token	lemma	pos	glosses	priority	translation
+1	1	Беҙ	беҙ	SPRO	NOM,SG	1	мы
+1	2	ҡауышҡан	ҡауыш	V	PST.INDF	1	сближаться║вступать в брак
+1	3	көндө	көн	S	ACC	1	день
+1	4	һуғыш	һуғыш	S	NOM,SG	1	война
+1	4	һуғыш	һуғыш	V	IMP	1	драться║воевать
+1	4	һуғыш	һуҡ	V	RECP	1	бить║обмолачивать
+1	5	сыҡты	сыҡ	V	PST.DEF	1	выходить
+1	6	,	,	PUNCT	_	1	_
+```
+
+У слова `һуғыш` три разбора, поэтому `token_id` 4 стоит в трёх строках
+подряд. Остальные форматы того же входа — в разделе «Форматы вывода».
+
+### `mark-corpus` — разметка XML корпуса
+
+Вписывает разметку внутрь блоков `<az lang="bak">` (тег и язык меняются
+ключами `--element` и `--lang`), остальной XML не трогает. Печатает
+статистику:
+
+```console
+$ bashmorph mark-corpus para.xml -o /tmp/out -q
+файлов к обработке: 1
+
+готово за 0.0 с
+  блоков <az lang="bak"> размечено: 1
+  из них уже были размечены ранее:  0
+  словоформ обработано:             5
+  разных словоформ в кэше:          5
+  не разобрано (помечено BOR):      0
+  эвристики: дефис 0, ц→ң 0, междометия 0, аббревиатуры 0
+  ошибок разбора:                   0
+  файлов без башкирских блоков:     0
+  результаты: /tmp/out
+```
+
+В `/tmp/out/para.xml` — тот же файл с `<se>…</se>` внутри башкирского блока.
+Что и откуда берётся — в разделе «Частный случай».
+
+### `glosses` — справочник глосс
+
+```console
+$ bashmorph glosses | head -16
+Части речи:
+  S     существительное (substantive)
+  V     глагол (verb)
+  ADJ   адъектив (adjective); класс объединяет прилагательные и наречия
+  NUM   числительное (numeral)
+  SPRO  местоимение (pronoun)
+  PART  частица (particle)
+  POST  послелог (postposition)
+  CONJ  союз (conjunction)
+  INTJ  междометие (interjection)
+  BOR   заимствованная или неразобранная словоформа
+  ABBR  аббревиатура
+
+Глоссы (каноническая — корпус — значение):
+  NOM            nom            основной падеж (nominative case)
+  SG             sg             единственное число (singular)
+```
+
+Три колонки: каноническая глосса (как в `tsv`, `json` и `short`), корпусная
+(как в `<ana … gr="…"/>`), значение. Полный список печатает сама команда,
+тот же справочник — в [glosses.md](glosses.md).
+
+### `info` — версия и словари
+
+```console
+$ bashmorph info
+bashmorph 1.0.2
+словари:
+  S        12409
+  V         2540
+  ADJ       2980
+  NUM         27
+  SPRO        43
+  POST        50
+  PART        95
+  INTJ        99
+  CONJ        33
+
+стили разбора (analyze --style): short, xml, corpus, json
+форматы разметки (mark-text --format): xml, tsv, conllu, json
+```
+
+Совместимость с версией 0.7: если первым аргументом стоит слово, а не
+подкоманда, считается, что это `analyze`, — `bashmorph Өфөлә` печатает то же,
+что `bashmorph analyze Өфөлә`.
 
 ## Как подать текст
 
-| Что на входе | Чем | Что на выходе |
+| Что подаём | Что вызываем | Что получаем |
 |---|---|---|
 | одно слово | `bashmorph analyze СЛОВО` | разборы в стиле `short` / `xml` / `corpus` / `json` |
 | файл `.txt` | `bashmorph mark-text file.txt --format …` | разметка в формате `xml` / `tsv` / `conllu` / `json` |
@@ -42,49 +135,57 @@ $ bashmorph analyze Өфөлә
 | строка в Python | `render_text(text, analyzer, "…")` | то же, строкой |
 | XML корпуса | `bashmorph mark-corpus …` | тот же XML с разметкой внутри |
 
-Все способы равноправны: формат зависит не от источника, а от ключа
-`--format` (у `mark-text`) или от аргумента `render_text()` (в Python).
+Откуда берётся текст — не важно, важен `--format` (`xml`, `tsv`, `conllu`,
+`json`); в Python то же самое делает `render_text()`.
 
 ### Файл
 
-```bash
-bashmorph mark-text text.txt                          # xml в stdout
-bashmorph mark-text text.txt --format tsv             # таблица
-bashmorph mark-text text.txt --format conllu -o out.conllu
+Файл `poem.txt` — одна строка; она же тестовый текст в следующих разделах:
+
+```console
+$ cat poem.txt
+Беҙ ҡауышҡан көндө һуғыш сыҡты,
+```
+
+Без `--format` печатается `xml`:
+
+```console
+$ bashmorph mark-text poem.txt
+<se><w><ana lex="беҙ" gr="SPRO = nom sg"/>Беҙ</w> <w><ana lex="ҡауыш" gr="V = praetindef"/>ҡауышҡан</w> <w><ana lex="көн" gr="S = acc"/>көндө</w> <w><ana lex="һуғыш" gr="S = nom sg"/><ana lex="һуғыш" gr="V = imper"/><ana lex="һуҡ" gr="V = recp"/>һуғыш</w> <w><ana lex="сыҡ" gr="V = praetdef"/>сыҡты</w>,</se>
 ```
 
 С ключом `-o` результат пишется в файл, а в консоль печатается одна строка:
 
 ```console
-$ bashmorph mark-text text.txt --format conllu -o out.conllu
+$ bashmorph mark-text poem.txt --format conllu -o out.conllu
 записано: out.conllu
+
+$ head -3 out.conllu
+# sent_id = 1
+# text = Беҙ ҡауышҡан көндө һуғыш сыҡты,
+1	Беҙ	беҙ	PRON	SPRO	Gloss=NOM,SG	_	_	_	Trans=мы
 ```
 
-Несколько файлов размечаются подряд, результат склеивается; нумерация
-предложений в каждом файле начинается заново с 1:
-
-```bash
-bashmorph mark-text a.txt b.txt --format tsv > all.tsv
-```
+Если файлов несколько, они размечаются подряд и результаты склеиваются: у
+каждого файла своя нумерация предложений с 1 и, в `tsv`, свой ряд-заголовок.
 
 ### Поток stdin
 
-Если файлы не указаны, текст читается из `stdin`. Формат по умолчанию — `xml`:
+Файлы можно не указывать — тогда текст читается со стандартного входа;
+формат по умолчанию тоже `xml`:
 
-```bash
-cat text.txt | bashmorph mark-text --format tsv
-bashmorph mark-text --format json < text.txt
+```console
+$ echo "Беҙ ҡауышҡан көндө һуғыш сыҡты," | bashmorph mark-text --format tsv | head -4
+sent_id	token_id	token	lemma	pos	glosses	priority	translation
+1	1	Беҙ	беҙ	SPRO	NOM,SG	1	мы
+1	2	ҡауышҡан	ҡауыш	V	PST.INDF	1	сближаться║вступать в брак
+1	3	көндө	көн	S	ACC	1	день
 ```
 
 ### Строка в Python
 
-```python
-from bashmorph.corpus import WordAnalyzer
-from bashmorph.writers import render_text
-
-analyzer = WordAnalyzer()
-print(render_text("Өфөлә ҡала", analyzer, "tsv"))
-```
+`render_text(text, analyzer, "tsv")` и остальные форматы — в разделе
+«Python API».
 
 ## Форматы вывода
 
@@ -97,15 +198,15 @@ print(render_text("Өфөлә ҡала", analyzer, "tsv"))
 | `conllu` | `--format conllu` | CoNLL-U, 10 колонок | UD-инструменты, treebanks, udpipe |
 | `json` | `--format json` | JSON Lines: один токен — одна строка | пайплайны, базы, скрипты |
 
-Дальше везде один и тот же вход — одна строка тестового текста:
+Дальше везде один и тот же вход — строка стихотворения:
 
-> Рәсәй Федерацияһы субъекты.
+> Беҙ ҡауышҡан көндө һуғыш сыҡты,
 
 ### xml — разметка внутри текста
 
 ```console
-$ echo "Рәсәй Федерацияһы субъекты." | bashmorph mark-text
-<se><w><ana lex="рәсәй" gr="S = nom sg"/>Рәсәй</w> <w><ana lex="федерация" gr="S = poss 3p sg"/>Федерацияһы</w> <w><ana lex="субъект" gr="S = poss 3p sg/pl"/>субъекты</w>.</se>
+$ echo "Беҙ ҡауышҡан көндө һуғыш сыҡты," | bashmorph mark-text
+<se><w><ana lex="беҙ" gr="SPRO = nom sg"/>Беҙ</w> <w><ana lex="ҡауыш" gr="V = praetindef"/>ҡауышҡан</w> <w><ana lex="көн" gr="S = acc"/>көндө</w> <w><ana lex="һуғыш" gr="S = nom sg"/><ana lex="һуғыш" gr="V = imper"/><ana lex="һуҡ" gr="V = recp"/>һуғыш</w> <w><ana lex="сыҡ" gr="V = praetdef"/>сыҡты</w>,</se>
 ```
 
 Правила:
@@ -113,7 +214,7 @@ $ echo "Рәсәй Федерацияһы субъекты." | bashmorph mark-te
 * одна непустая строка входа = один `<se>` (см. «Ограничения» ниже);
 * слово заворачивается в `<w>` и стоит после своих разборов: сначала все
   `<ana …/>`, потом сама словоформа в исходном виде;
-* знаки препинания остаются вне `<w>`: `субъекты</w>.</se>`;
+* знаки препинания остаются вне `<w>`: `сыҡты</w>,</se>`;
 * пробелы внутри строки нормализуются к одному;
 * `&`, `<`, `>` в тексте экранируются.
 
@@ -128,12 +229,16 @@ $ echo "Рәсәй Федерацияһы субъекты." | bashmorph mark-te
 ### tsv — таблица, строка на разбор
 
 ```console
-$ echo "Рәсәй Федерацияһы субъекты." | bashmorph mark-text --format tsv
+$ echo "Беҙ ҡауышҡан көндө һуғыш сыҡты," | bashmorph mark-text --format tsv
 sent_id	token_id	token	lemma	pos	glosses	priority	translation
-1	1	Рәсәй	рәсәй	S	NOM,SG	1	Россия
-1	2	Федерацияһы	федерация	S	POSS.3SG	1	федерация
-1	3	субъекты	субъект	S	POSS.3SG/PL	2	субъект
-1	4	.	.	PUNCT	_	1	_
+1	1	Беҙ	беҙ	SPRO	NOM,SG	1	мы
+1	2	ҡауышҡан	ҡауыш	V	PST.INDF	1	сближаться║вступать в брак
+1	3	көндө	көн	S	ACC	1	день
+1	4	һуғыш	һуғыш	S	NOM,SG	1	война
+1	4	һуғыш	һуғыш	V	IMP	1	драться║воевать
+1	4	һуғыш	һуҡ	V	RECP	1	бить║обмолачивать
+1	5	сыҡты	сыҡ	V	PST.DEF	1	выходить
+1	6	,	,	PUNCT	_	1	_
 ```
 
 * первый ряд — заголовок (`sent_id token_id token lemma pos glosses priority
@@ -143,25 +248,30 @@ sent_id	token_id	token	lemma	pos	glosses	priority	translation
 * знаки препинания становятся отдельными токенами с частью речи `PUNCT`;
 * пустые значения — `_` (нет глосс, нет перевода).
 
-Несколько разборов у одной словоформы выглядят так (фрагмент разметки
-тестового текста):
+Несколько разборов у одной словоформы — слово `уҡ`:
 
-```tsv
-1	4	уҡ	уҡ	PART	_	1	_
-1	4	уҡ	уҡ	S	NOM,SG	1	стрела
-1	4	уҡ	уҡ	V	IMP	1	учить
+```console
+$ echo "уҡ" | bashmorph mark-text --format tsv
+sent_id	token_id	token	lemma	pos	glosses	priority	translation
+1	1	уҡ	уҡ	PART	_	1	_
+1	1	уҡ	уҡ	S	NOM,SG	1	стрела
+1	1	уҡ	уҡ	V	IMP	1	учить
 ```
 
 ### conllu — CoNLL-U
 
 ```console
-$ echo "Рәсәй Федерацияһы субъекты." | bashmorph mark-text --format conllu
+$ echo "Беҙ ҡауышҡан көндө һуғыш сыҡты," | bashmorph mark-text --format conllu
 # sent_id = 1
-# text = Рәсәй Федерацияһы субъекты.
-1	Рәсәй	рәсәй	NOUN	S	Gloss=NOM,SG	_	_	_	Trans=Россия
-2	Федерацияһы	федерация	NOUN	S	Gloss=POSS.3SG	_	_	_	Trans=федерация
-3	субъекты	субъект	NOUN	S	Gloss=POSS.3SG/PL	_	_	_	Priority=2|Trans=субъект
-4	.	.	PUNCT	PUNCT	_	_	_	_	_
+# text = Беҙ ҡауышҡан көндө һуғыш сыҡты,
+1	Беҙ	беҙ	PRON	SPRO	Gloss=NOM,SG	_	_	_	Trans=мы
+2	ҡауышҡан	ҡауыш	VERB	V	Gloss=PST.INDF	_	_	_	_
+3	көндө	көн	NOUN	S	Gloss=ACC	_	_	_	Trans=день
+4	һуғыш	һуғыш	NOUN	S	Gloss=NOM,SG	_	_	_	Trans=война
+4.1	һуғыш	һуғыш	VERB	V	Gloss=IMP	_	_	_	Trans=драться║воевать
+4.2	һуғыш	һуҡ	VERB	V	Gloss=RECP	_	_	_	Trans=бить║обмолачивать
+5	сыҡты	сыҡ	VERB	V	Gloss=PST.DEF	_	_	_	Trans=выходить
+6	,	,	PUNCT	PUNCT	_	_	_	_	_
 ```
 
 * десять колонок — стандартный CoNLL-U, предложения разделены пустой строкой
@@ -170,23 +280,31 @@ $ echo "Рәсәй Федерацияһы субъекты." | bashmorph mark-te
   в XPOS;
 * синтаксиса анализатор не даёт, поэтому `HEAD`, `DEPREL` и `DEPS` пустые;
 * цепочка глосс пишется в `FEATS` одним признаком `Gloss=…`;
+* перевод попадает в `MISC`, только если в нём нет пробела: у `сыҡты` это
+  `Trans=выходить`, а у `ҡауышҡан` признака `Trans` нет — перевод
+  «сближаться║вступать в брак» содержит пробел;
 * альтернативные разборы выгружаются «пустыми узлами» с дробными ID — так
-  принято в CoNLL-U:
+  принято в CoNLL-U (то же слово `уҡ`):
 
-```conllu
-4	уҡ	уҡ	PART	PART	_	_	_	_	_
-4.1	уҡ	уҡ	NOUN	S	Gloss=NOM,SG	_	_	_	Trans=стрела
-4.2	уҡ	уҡ	VERB	V	Gloss=IMP	_	_	_	Trans=учить
+```console
+$ echo "уҡ" | bashmorph mark-text --format conllu
+# sent_id = 1
+# text = уҡ
+1	уҡ	уҡ	PART	PART	_	_	_	_	_
+1.1	уҡ	уҡ	NOUN	S	Gloss=NOM,SG	_	_	_	Trans=стрела
+1.2	уҡ	уҡ	VERB	V	Gloss=IMP	_	_	_	Trans=учить
 ```
 
 ### json — JSON Lines
 
 ```console
-$ echo "Рәсәй Федерацияһы субъекты." | bashmorph mark-text --format json
-{"sent_id": 1, "id": 1, "form": "Рәсәй", "analyses": [{"lemma": "рәсәй", "pos": "S", "glosses": ["NOM", "SG"], "affixes": ["Ø"], "priority": 1, "translation": "Россия"}]}
-{"sent_id": 1, "id": 2, "form": "Федерацияһы", "analyses": [{"lemma": "федерация", "pos": "S", "glosses": ["POSS.3SG"], "affixes": ["һы"], "priority": 1, "translation": "федерация"}]}
-{"sent_id": 1, "id": 3, "form": "субъекты", "analyses": [{"lemma": "субъект", "pos": "S", "glosses": ["POSS.3SG/PL"], "affixes": ["ы"], "priority": 2, "translation": "субъект"}]}
-{"sent_id": 1, "id": 4, "form": ".", "analyses": [{"lemma": ".", "pos": "PUNCT", "glosses": [], "affixes": [], "priority": 1}]}
+$ echo "Беҙ ҡауышҡан көндө һуғыш сыҡты," | bashmorph mark-text --format json
+{"sent_id": 1, "id": 1, "form": "Беҙ", "analyses": [{"lemma": "беҙ", "pos": "SPRO", "glosses": ["NOM", "SG"], "affixes": ["Ø"], "priority": 1, "translation": "мы"}]}
+{"sent_id": 1, "id": 2, "form": "ҡауышҡан", "analyses": [{"lemma": "ҡауыш", "pos": "V", "glosses": ["PST.INDF"], "affixes": ["ҡан"], "priority": 1, "translation": "сближаться║вступать в брак"}]}
+{"sent_id": 1, "id": 3, "form": "көндө", "analyses": [{"lemma": "көн", "pos": "S", "glosses": ["ACC"], "affixes": ["дө"], "priority": 1, "translation": "день"}]}
+{"sent_id": 1, "id": 4, "form": "һуғыш", "analyses": [{"lemma": "һуғыш", "pos": "S", "glosses": ["NOM", "SG"], "affixes": ["Ø"], "priority": 1, "translation": "война"}, {"lemma": "һуғыш", "pos": "V", "glosses": ["IMP"], "affixes": ["Ø"], "priority": 1, "translation": "драться║воевать"}, {"lemma": "һуҡ", "pos": "V", "glosses": ["RECP"], "affixes": ["ыш"], "priority": 1, "translation": "бить║обмолачивать"}]}
+{"sent_id": 1, "id": 5, "form": "сыҡты", "analyses": [{"lemma": "сыҡ", "pos": "V", "glosses": ["PST.DEF"], "affixes": ["ты"], "priority": 1, "translation": "выходить"}]}
+{"sent_id": 1, "id": 6, "form": ",", "analyses": [{"lemma": ",", "pos": "PUNCT", "glosses": [], "affixes": [], "priority": 1}]}
 ```
 
 * одна строка — один токен, поэтому файл читается потоково;
@@ -221,14 +339,16 @@ $ bashmorph analyze --style json Өфөлә
 | `corpus` | `<ana lex="өфө" gr="S = loc"/>` | формат параллельных корпусов НКРЯ |
 | `json` | `{"lemma": "өфө", "pos": "S", …}` | машинная обработка |
 
-Слово с цепочкой аффиксов (`тирә-яғыбыҙҙағы` → `тирәяҡ + ыбыҙ + ҙағы`):
+Слово с цепочкой аффиксов — `башҡорттарҙа` = `башҡорт + тар + ҙа` («башкир» +
+`PL` + `LOC`). Здесь словоформа, лемма и аффиксы записаны одинаково — без
+дефисов и разночтений:
 
 ```console
-$ bashmorph analyze тирә-яғыбыҙҙағы
-тирә-яғыбыҙҙағы{тирәяҡ+ыбыҙ+ҙағы="окружение"=S=POSS.1PL,IPOSS}
+$ bashmorph analyze башҡорттарҙа
+башҡорттарҙа{башҡорт+тар+ҙа="башкир"=S=PL,LOC}
 
-$ bashmorph analyze --style corpus тирә-яғыбыҙҙағы
-тирә-яғыбыҙҙағы{<ana lex="тирәяҡ" gr="S = poss 1p pl iposs"/>}
+$ bashmorph analyze --style corpus башҡорттарҙа
+башҡорттарҙа{<ana lex="башҡорт" gr="S = pl loc"/>}
 ```
 
 Слово с несколькими разборами (`йылға` = `йыл + ға` «год» в дательном и
@@ -302,13 +422,17 @@ render_text("башҡорттарҙа", analyzer, "conllu")
 `"json"`. Один экземпляр `WordAnalyzer` живёт весь прогон: он кэширует разборы
 словоформ и считает статистику (поле `analyzer.stats`). Эвристики
 включаются/выключаются через `MarkupOptions` — те же ключи, что и
-`--no-hyphen` … в CLI:
+`--no-hyphen` … в CLI. На строке из словарных слов результат прежний — флаги
+касаются только неразобранных словоформ:
 
 ```python
 from bashmorph.corpus import MarkupOptions, WordAnalyzer
+from bashmorph.writers import render_text
 
+text = "Беҙ ҡауышҡан көндө һуғыш сыҡты,"
 analyzer = WordAnalyzer(MarkupOptions(split_hyphen=False, fix_ts=False))
 print(render_text(text, analyzer, "tsv"))
+# та же таблица, что и у bashmorph mark-text --format tsv
 ```
 
 Если нужной функции в API нет, всё то же можно сделать одной строкой через
@@ -322,14 +446,17 @@ print(render_text(text, analyzer, "tsv"))
 — это XML, где на одну фразу приходится русский и башкирский блок:
 
 ```xml
-<para id="1">
-  <az lang="rus">Башкортостан — субъект Российской Федерации.</az>
-  <az lang="bak">Башҡортостан — Рәсәй Федерацияһы субъекты.</az>
-</para>
+<?xml version="1.0" encoding="utf-8"?>
+<text>
+  <para id="1">
+    <az lang="rus">В день, когда мы поженились, началась война.</az>
+    <az lang="bak">Беҙ ҡауышҡан көндө һуғыш сыҡты,</az>
+  </para>
+</text>
 ```
 
 `mark-corpus` вписывает разметку **внутрь** башкирского блока, не меняя
-остальной файл: русский блок, теги и отступы остаются байт в байт.
+остальной файл: русский блок, теги и отступы остаются как были.
 
 ```console
 $ bashmorph mark-corpus para.xml -o /tmp/out -q
@@ -339,7 +466,7 @@ $ bashmorph mark-corpus para.xml -o /tmp/out -q
   блоков <az lang="bak"> размечено: 1
   из них уже были размечены ранее:  0
   словоформ обработано:             5
-  разных словоформ в кэше:          4
+  разных словоформ в кэше:          5
   не разобрано (помечено BOR):      0
   эвристики: дефис 0, ц→ң 0, междометия 0, аббревиатуры 0
   ошибок разбора:                   0
@@ -347,15 +474,18 @@ $ bashmorph mark-corpus para.xml -o /tmp/out -q
   результаты: /tmp/out
 ```
 
-Результат:
+В `/tmp/out/para.xml`:
 
 ```xml
-      <para id="1">
-        <az lang="rus">Башкортостан — субъект Российской Федерации.</az>
-        <az lang="bak">
-<se><w><ana lex="башҡортостан" gr="S = nom sg"/>Башҡортостан</w> — <w><ana lex="рәсәй" gr="S = nom sg"/>Рәсәй</w> <w><ana lex="федерация" gr="S = poss 3p sg"/>Федерацияһы</w> <w><ana lex="субъект" gr="S = poss 3p sg/pl"/>субъекты</w>.</se>
+<?xml version="1.0" encoding="utf-8"?>
+<text>
+  <para id="1">
+    <az lang="rus">В день, когда мы поженились, началась война.</az>
+    <az lang="bak">
+<se><w><ana lex="беҙ" gr="SPRO = nom sg"/>Беҙ</w> <w><ana lex="ҡауыш" gr="V = praetindef"/>ҡауышҡан</w> <w><ana lex="көн" gr="S = acc"/>көндө</w> <w><ana lex="һуғыш" gr="S = nom sg"/><ana lex="һуғыш" gr="V = imper"/><ana lex="һуҡ" gr="V = recp"/>һуғыш</w> <w><ana lex="сыҡ" gr="V = praetdef"/>сыҡты</w>,</se>
 </az>
-      </para>
+  </para>
+</text>
 ```
 
 Ключи:
@@ -371,18 +501,36 @@ $ bashmorph mark-corpus para.xml -o /tmp/out -q
 | `-q, --quiet` | без вывода по файлам |
 
 Блок, внутри которого уже есть `<se>` или `<w>`, пропускается — повторный
-запуск безопасен. В конце печатается статистика, а рядом с результатами
-появляется `unknown_words.txt` — неразобранные словоформы с частотами,
-готовые кандидаты в словарь.
+запуск безопасен. Если среди словоформ есть неразобранные (`не разобрано …
+BOR` больше нуля), в каталоге результатов появляется `unknown_words.txt` —
+они же с частотами, готовые кандидаты в словарь.
 
-Если исходник не `<az lang="bak">`, это тот же `mark-corpus` с другими
-`--element` и `--lang`:
+Если исходник размечен не `<az lang="bak">`, это тот же `mark-corpus` с
+другими `--element` и `--lang`. Например, файл `book.xml`:
 
-```bash
-bashmorph mark-corpus book.xml --element para -o out/         # <para lang="bak">
-bashmorph mark-corpus corpus.xml --lang "" -o out/            # <az> любого языка
-bashmorph mark-corpus corpus.xml --element se --lang "" -o out/   # <se> без lang
+```xml
+<file>
+  <para id="1" lang="bak">Беҙ ҡауышҡан көндө һуғыш сыҡты,</para>
+</file>
 ```
+
+```console
+$ bashmorph mark-corpus book.xml --element para -o /tmp/out -q
+```
+
+Статистика — та же, что в примере выше, кроме первой строки: `блоков <para
+lang="bak"> размечено: 1`. В `/tmp/out/book.xml`:
+
+```xml
+<file>
+  <para id="1" lang="bak">
+<se><w><ana lex="беҙ" gr="SPRO = nom sg"/>Беҙ</w> <w><ana lex="ҡауыш" gr="V = praetindef"/>ҡауышҡан</w> <w><ana lex="көн" gr="S = acc"/>көндө</w> <w><ana lex="һуғыш" gr="S = nom sg"/><ana lex="һуғыш" gr="V = imper"/><ana lex="һуҡ" gr="V = recp"/>һуғыш</w> <w><ana lex="сыҡ" gr="V = praetdef"/>сыҡты</w>,</se>
+</para>
+</file>
+```
+
+Пустая строка в `--lang` означает «любой язык»: `--lang ""` разметит все блоки
+`az`, независимо от значения атрибута.
 
 Подробности формата и проверки результата — в [corpus-format.md](corpus-format.md).
 
@@ -430,12 +578,12 @@ bashmorph mark-corpus corpus.xml --element se --lang "" -o out/   # <se> без 
 
 * `Priority=<n>` — ставится, только если приоритет не 1, то есть разбор
   опирается на односимвольный аффикс или на догадку (см. «Приоритеты и знак
-  вопроса» ниже);
+  вопроса» ниже); например, `Priority=2|Trans=уходить` у `киттем`;
 * `Trans=<перевод>` — перевод основы; если в переводе есть пробел, признак не
   пишется (иначе он разломал бы формат). Двойные переводы через `║`
-  сохраняются как есть: `Trans=чернеть║пачкаться`.
+  сохраняются как есть: `Trans=бить║обмолачивать`.
 
-Признаки разделяются `|`: `Priority=2|Trans=конституция`.
+Признаки разделяются `|`: `Priority=2|Trans=оставить`.
 
 ## Ограничения
 
@@ -447,8 +595,8 @@ bashmorph mark-corpus corpus.xml --element se --lang "" -o out/   # <se> без 
 
 * текст, где одна фраза = одна строка, размечается как есть;
 * если весь текст лежит одной строкой, получится **один `<se>` на все**
-  предложения: тестовый текст из четырёх строк даёт четыре `<se>`, а он же
-  одной строкой — один блок на все четыре предложения;
+  предложения: четверостишие из четырёх строк даёт четыре `<se>`, а то же
+  четверостишие одной строкой — один блок на все четыре предложения;
 * разбить на строки — работа того, кто готовит файл: одна строка файла = одна
   будущая строка `<se>`.
 
@@ -468,8 +616,8 @@ bashmorph mark-corpus corpus.xml --element se --lang "" -o out/   # <se> без 
 |---|---|---|
 | дефисное сложение по частям, берётся первая разобранная | `--no-hyphen` | `күҙмә-күҙ` → разбор `күҙ` |
 | «ц» → «ң» и повторный разбор (дефект текстов) | `--no-ts-fix` | `уныц` → `уның` |
-| междометия и звукоподражания (`INTJ`) | `--no-interjections` | `ах-ах`, `э-э-э`, `тс-с-с` |
 | слово без гласных короче 6 символов → `ABBR` | `--no-abbreviations` | `мг`, `бб`, `кдж` |
+| междометия и звукоподражания (`INTJ`) | `--no-interjections` | `ах-ах`, `э-э-э`, `тс-с-с` |
 
 Если не сработало ничего, словоформа получает часть речи `BOR`
 («заимствованное или неразобранное») с приоритетом 4 и попадает в
@@ -490,8 +638,23 @@ bashmorph mark-corpus corpus.xml --element se --lang "" -o out/   # <se> без 
 `свердловс?+к="?"=V=1PL`. В табличных форматах вместо `?` — колонка
 `priority` (в CoNLL-U — `Priority=3` в `MISC`).
 
-Слабые разборы в тестовом тексте — примеры того, что стоит проверять
-глазами:
+Омонимия на приоритете 1 — норма, а не ошибка; из стихотворения выше:
+
+| Слово | Что вернул анализатор | Почему |
+|---|---|---|
+| `һуғыш` | `һуғыш` `S` «война»; `һуғыш` `V` `IMP` «драться║воевать»; `һуҡ` + `ыш` `V` `RECP` «бить║обмолачивать» | три разбора лучшего приоритета, выбирает контекст |
+| `ҡайғы` | `ҡайғы` `S` «горе║печаль║скорбь»; `ҡай` + `ғы` `V` `OPT` «перестать» | существительное и форма желательного наклонения |
+| `ул` | `ул` `S` «сын»; `ул` `SPRO` «он» | существительное и местоимение |
+
+Приоритет 2 — основа в словаре есть, но среди аффиксов односимвольный,
+поэтому разборов может быть два:
+
+| Слово | Что вернул анализатор | Почему |
+|---|---|---|
+| `киттем` | `кит` + `т` + `ем`, `V`, `CAUS,1SG`; `кит` + `те` + `м`, `V`, `PST.DEF,1SG` | односимвольный аффикс (`т` или `м`) |
+| `ҡалдырҙым` | `ҡал` + `дыр` + `ҙы` + `м`, `V`, `CAUS,PST.DEF,1SG`; `ҡалдыр` + `ҙы` + `м`, `V`, `PST.DEF,1SG` | односимвольный аффикс `м` |
+
+Слабые разборы — примеры того, что стоит проверять глазами:
 
 | Слово | Что вернул анализатор | Приоритет | Почему |
 |---|---|---|---|
@@ -507,13 +670,17 @@ bashmorph mark-corpus corpus.xml --element se --lang "" -o out/   # <se> без 
 * знаки препинания: в `xml` они остаются текстом вне `<w>`, в `tsv`/`conllu`/
   `json` становятся отдельными токенами `PUNCT` — поэтому число токенов в
   таблицах больше числа `<w>` в `xml`;
-* нумерация токенов одинакова в `tsv`, `conllu` и `json`; в `xml` нумерации
-  нет;
-* `analyze` на пустом слове или на `--` возвращает пустой список, на латинице
-  — `BOR`, на числе — `NUM`;
+* нумерация токенов одна и та же в `tsv`, `json` и в основных строках
+  `conllu` (альтернативные разборы там получают дробные ID); в `xml`
+  нумерации нет;
+* `format_word("-")` возвращает пустую строку: для дефиса, как и для любой
+  строки без букв и цифр, разборов нет; латиница разбирается как `BOR`,
+  число — как `NUM`;
 * порядок разборов детерминированный (сортировка по части речи, лемме,
   глоссам, аффиксам) — файлы, полученные на разных машинах, совпадают;
 * `mark-text` из нескольких файлов склеивает результаты: `sent_id`
   начинается с 1 в каждом файле;
+* значение перевода через `║` — варианты перевода основы
+  (`сближаться║вступать в брак`); в `tsv` и `short` они печатаются как есть;
 * выбор одного разбора из нескольких в разметке не делается: постпроцессинг
   строится на колонке `priority` и на контексте на стороне потребителя.
